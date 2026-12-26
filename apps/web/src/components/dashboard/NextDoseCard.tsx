@@ -79,6 +79,8 @@ export function NextDoseCard({ item, totalHoje, now, onTake, onSnooze, isTaking,
   const key = `${item.medicationId}-${item.scheduledFor}`;
   const { text: relative, late, now: isNow } = relativeTime(item.scheduledFor, now);
   const justSnoozed = snoozedKey === key;
+  // Dose de outro dia é só informativa: marcá-la agora cancelaria o lembrete.
+  const isToday = new Date(item.scheduledFor).toDateString() === now.toDateString();
 
   async function handleSnooze() {
     if (!item) return;
@@ -127,33 +129,35 @@ export function NextDoseCard({ item, totalHoje, now, onTake, onSnooze, isTaking,
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => onTake(item)}
-            disabled={isTaking}
-            className="inline-flex h-12 touch-manipulation items-center gap-2 rounded-full bg-white px-6 text-base font-semibold text-brand-700 shadow-soft transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-70"
-          >
-            {isTaking ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" strokeWidth={2.5} />}
-            Marcar como tomado
-          </button>
-          <button
-            type="button"
-            onClick={handleSnooze}
-            disabled={isSnoozing}
-            className="inline-flex h-12 items-center gap-2 rounded-full border border-white/30 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-60"
-          >
-            {isSnoozing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Clock3 className="h-4 w-4" />}
-            Lembrar em 5 min
-          </button>
-          <span aria-live="polite" className="contents">
-          {justSnoozed && (
-            <span className="animate-rise text-sm text-white/85">
-              Combinado, lembramos em 5 min.
+        {isToday && (
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onTake(item)}
+              disabled={isTaking}
+              className="inline-flex h-12 touch-manipulation items-center gap-2 rounded-full bg-white px-6 text-base font-semibold text-brand-700 shadow-soft transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-70"
+            >
+              {isTaking ? <Loader2 className="h-5 w-5 animate-spin" /> : <Check className="h-5 w-5" strokeWidth={2.5} />}
+              Marcar como tomado
+            </button>
+            <button
+              type="button"
+              onClick={handleSnooze}
+              disabled={isSnoozing}
+              className="inline-flex h-12 items-center gap-2 rounded-full border border-white/30 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 disabled:opacity-60"
+            >
+              {isSnoozing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Clock3 className="h-4 w-4" />}
+              Lembrar em 5 min
+            </button>
+            <span aria-live="polite" className="contents">
+            {justSnoozed && (
+              <span className="animate-rise text-sm text-white/85">
+                Combinado, lembramos em 5 min.
+              </span>
+            )}
             </span>
-          )}
-          </span>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -104,8 +104,13 @@ export class DashboardService {
       };
     }
 
+    // Uma dose atrasada de hoje continua no card até ser confirmada — senão o
+    // "Marcar como tomado" cairia na dose seguinte, enquanto a atrasada segue
+    // sendo cobrada pelos lembretes.
     let proximoMedicamento =
-      timelineHoje.find((item) => item.status === 'proximo') ?? null;
+      timelineHoje.find(
+        (item) => item.status === 'atrasado' || item.status === 'proximo',
+      ) ?? null;
 
     if (!proximoMedicamento) {
       proximoMedicamento = await this.findNextUpcoming(
@@ -230,6 +235,19 @@ export class DashboardService {
 
     const cursor = combineDateAndTime(fromDateOnly, '00:00');
 
+    const doseRecords = await this.prisma.doseRecord.findMany({
+      where: {
+        userId,
+        medicationId: { in: medications.map((m) => m.id) },
+        scheduledFor: { gte: cursor },
+      },
+    });
+    const takenSet = new Set(
+      doseRecords.map(
+        (d) => `${d.medicationId}|${d.scheduledFor.toISOString()}`,
+      ),
+    );
+
     for (let i = 1; i <= LOOKAHEAD_DAYS; i += 1) {
       const nextDate = new Date(cursor);
       nextDate.setDate(nextDate.getDate() + i);
@@ -254,6 +272,7 @@ export class DashboardService {
             status: 'pendente' as DoseStatus,
           })),
         )
+        .filter((c) => !takenSet.has(`${c.medicationId}|${c.scheduledFor}`))
         .sort((a, b) => a.scheduledFor.localeCompare(b.scheduledFor));
 
       if (candidates.length > 0) {
